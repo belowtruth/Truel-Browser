@@ -1,0 +1,15 @@
+# Rust build products
+/browser/target/
+/target/
+*.pdb
+*.ilk
+*.obj
+
+# Local tools and operating system files
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log

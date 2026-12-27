@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es" data-theme="Bosque">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Truel</title><style>@style</style>
+</head>
+<body>
+<header>
+ <div class="strip">
+  <button data-do="panel menu" class="brand" title="Truel">@tree</button>
+  <div id="tabs" role="tablist"></div>
+  <button data-do="new" data-ico="plus" title="Nueva pestaña (Ctrl+T)"></button><div class="drag"></div>
+  <div class="windows"><button data-do="min" data-ico="minus" title="Minimizar"></button><button data-do="max" data-ico="max" id="max" title="Maximizar"></button><button data-do="quit" data-ico="x" title="Cerrar Truel"></button></div>
+ </div>
+ <div class="toolbar">
+  <button data-do="back" data-ico="back" title="Atrás (Alt+←)" id="back" disabled></button>
+  <button data-do="forward" data-ico="forward" title="Adelante (Alt+→)" id="forward" disabled></button>
+  <button data-do="reload" data-ico="reload" title="Recargar (F5)" id="reload"></button>
+  <form id="location" autocomplete="off">
+   <span id="scheme"></span><input id="url" placeholder="Buscar o escribir una dirección" aria-label="Dirección o búsqueda" spellcheck="false" autocapitalize="off">
+   <button type="button" id="fav" data-do="fav" data-ico="star" title="Guardar favorito (Ctrl+D)"></button>
+  </form>
+  <button data-do="panel privacy" data-ico="shield" id="shield" title="Privacidad"></button>
+  <button data-do="panel extensions" data-ico="puzzle" title="Extensiones"></button>
+  <button data-do="downloads" data-ico="download" title="Descargas (Ctrl+J)"></button>
+  <button data-do="panel menu" data-ico="menu" title="Menú"></button>
+ </div>
+</header>
+<main>
+ <div class="wall"></div>
+ <div class="center" id="center">
+  <div id="date"></div>
+  <time id="clock"></time>
+  <form id="search" autocomplete="off">
+   <span data-ico="search"></span><input id="query" placeholder="Buscar en DuckDuckGo" aria-label="Buscar en la web" spellcheck="false">
+   <button data-ico="enter" title="Buscar"></button>
+  </form>
+  <div id="quick"></div>
+ </div>
+ <div class="signature">@tree<span>Truel</span></div>
+ <button class="tune" data-do="panel appearance" data-ico="tune" title="Personalizar"></button>
+</main>
+<aside hidden><div class="heading"><button id="up" data-do="panel menu" data-ico="back" title="Volver"></button><strong id="panelName"></strong><button data-do="panel none" data-ico="x" title="Cerrar panel"></button></div><div id="content"></div></aside>
+<div id="toast" role="status" hidden></div>
+<script>@logic</script>
+</body></html>

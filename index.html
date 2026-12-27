@@ -1,70 +1,70 @@
 <!doctype html>
-<html lang="es-AR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f8f4">
-<meta name="description" content="Truel para Windows. Un navegador de escritorio hecho en Rust, con cinco temas y uBlock Origin Lite incluido.">
-<title>Truel · Navegador para Windows</title>
-<link rel="icon" href="truel.ico">
-<link rel="stylesheet" href="site.css">
+<meta name="description" content="Truel is a lightweight Windows browser built with Rust. It includes uBlock Origin Lite, five themes, and a choice of four search engines.">
+<title>Truel · Browser for Windows</title>
+<link rel="icon" href="web/truel.ico">
+<link rel="stylesheet" href="web/site.css">
 </head>
-<body>
+<body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
 <symbol id="tree" viewBox="0 0 32 36"><path d="M16 33V3M9 10l7-7 7 7M6 19l10-10 10 10M3 28l13-13 13 13" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7"/><path d="M16 16l5 5"/></symbol>
 </svg>
 <header class="wrap">
-<a class="logo" href="#inicio" aria-label="Truel, inicio"><svg><use href="#tree"/></svg>Truel</a>
-<nav><a href="#temas">Temas</a><a href="#privacidad">Privacidad</a><a href="#ayuda">Preguntas</a></nav>
-<a class="source" href="Truel-Fuente.zip" download><svg viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>Código fuente</a>
+<a class="logo" href="#top" aria-label="Truel home"><svg><use href="#tree"/></svg>Truel</a>
+<nav aria-label="Main navigation"><a href="#themes">Themes</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></nav>
 </header>
-<main id="inicio">
+<main>
 <section class="intro wrap">
-<h1>Navegá a tu ritmo.</h1>
-<p>Truel es un navegador liviano para Windows, hecho en Rust y con uBlock Origin Lite incluido.</p>
-<a class="download" href="Truel.exe" download><svg viewBox="0 0 20 20" fill="currentColor" stroke="none"><path d="M1 1h8.2v8.2H1zm9.8 0H19v8.2h-8.2zM1 10.8h8.2V19H1zm9.8 0H19V19h-8.2z"/></svg>Descargar para Windows</a>
-<small>Versión 0.1.0 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; 10,1 MB</small>
+<h1>Browse at your own pace.</h1>
+<p>Truel is a lightweight Windows browser built with Rust. It comes with uBlock Origin Lite.</p>
+<a class="download" href="downloads/Truel.exe" download><svg viewBox="0 0 20 20" fill="currentColor" stroke="none"><path d="M1 1h8.2v8.2H1zm9.8 0H19v8.2h-8.2zM1 10.8h8.2V19H1zm9.8 0H19V19h-8.2z"/></svg>Download for Windows</a>
+<small>Version 0.1.0 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; 10.1 MB</small>
 </section>
-<section id="temas" aria-label="Vista previa de los temas" class="wrap show">
- <div class="preview" data-mode="Bosque" role="img" aria-label="Vista de la nueva pestaña de Truel con el tema Bosque">
-  <div class="tabs"><svg class="tree"><use href="#tree"/></svg><div class="tab"><svg><use href="#tree"/></svg>Nueva pestaña<span>×</span></div><b>+</b><div class="edges"><i></i><i></i><i>×</i></div></div>
+<section id="themes" aria-label="Theme preview" class="wrap show">
+ <div class="preview" data-mode="Forest" role="img" aria-label="Truel’s new tab page in the Forest theme">
+  <div class="tabs"><svg class="tree"><use href="#tree"/></svg><div class="tab"><svg><use href="#tree"/></svg>New tab<span>×</span></div><b>+</b><div class="edges"><i></i><i></i><i>×</i></div></div>
   <div class="bar"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.9 6M20 4v6h-6"/></svg>
-  <div class="address"><svg><use href="#search"/></svg>Buscar o escribir una dirección<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.9 6.5.9-4.7 4.6 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg></div>
+  <div class="address"><svg><use href="#search"/></svg>Search or enter an address<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.9 6.5.9-4.7 4.6 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg></div>
   <svg viewBox="0 0 24 24"><path d="M12 2.5c2.2 1.6 5.5 2.6 8 3V11c0 5.4-4.4 8.9-8 10.5C8.4 19.9 4 16.4 4 11V5.5c2.5-.4 5.8-1.4 8-3zM8.6 11.8l2.4 2.4 4.5-4.7"/></svg>
   <svg viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6z"/></svg>
   <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
   <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
-  <div class="window"><div class="scenery"></div><div class="time"><div id="date"></div><time></time><div class="input"><svg><use href="#search"/></svg>Buscar en DuckDuckGo<svg viewBox="0 0 24 24"><path d="M20 6v9H4m6-6-6 6 6 6"/></svg></div></div>
+  <div class="window"><div class="scenery"></div><div class="time"><div id="date"></div><time></time><div class="input"><svg><use href="#search"/></svg>Search DuckDuckGo<svg viewBox="0 0 24 24"><path d="M20 6v9H4m6-6-6 6 6 6"/></svg></div></div>
   <div class="sign"><svg><use href="#tree"/></svg>Truel</div><svg class="tune" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></div>
  </div>
- <div class="picker" role="group" aria-label="Elegí un tema de muestra">
-  <button aria-pressed="true" style="--a:#14302b;--b:#6e907d">Bosque</button>
-  <button aria-pressed="false" style="--a:#99b0a1;--b:#e1f0e7">Niebla</button>
-  <button aria-pressed="false" style="--a:#193352;--b:#76a6be">Océano</button>
-  <button aria-pressed="false" style="--a:#141418;--b:#565661">Tinta</button>
-  <button aria-pressed="false" style="--a:#c8c6b8;--b:#f6f5ef">Papel</button>
+ <div class="picker" role="group" aria-label="Choose a theme to preview">
+  <button aria-pressed="true" style="--a:#14302b;--b:#6e907d">Forest</button>
+  <button aria-pressed="false" style="--a:#99b0a1;--b:#e1f0e7">Mist</button>
+  <button aria-pressed="false" style="--a:#193352;--b:#76a6be">Ocean</button>
+  <button aria-pressed="false" style="--a:#141418;--b:#565661">Ink</button>
+  <button aria-pressed="false" style="--a:#c8c6b8;--b:#f6f5ef">Paper</button>
  </div>
 </section>
-<section id="privacidad"><div class="wrap pair">
- <div><h2>Tu historial <br>lo decidís vos.</h2><p>La lista de visitas de Truel está desactivada de entrada. Podés habilitarla, vaciarla y borrar los datos de navegación desde el menú.</p></div>
+<section id="privacy"><div class="wrap pair">
+ <div><h2>You control <br>your history.</h2><p>Truel’s history list is off by default. You can turn it on, clear the list, or delete browsing data from the Privacy menu.</p></div>
  <div class="notes">
-  <article><h3>Bloqueo desde el inicio</h3><p>Truel filtra dominios de publicidad y rastreo. También incluye el paquete oficial de uBlock Origin Lite que se prepara en tu perfil la primera vez que abrís el navegador.</p></article>
-  <article><h3>Búsquedas sin sugerencias remotas</h3><p>Tu consulta se envía cuando presionás Enter. Elegí entre DuckDuckGo, Google, Bing y Brave Search.</p></article>
-  <article><h3>Sin analíticas de Truel</h3><p>Las preferencias y los favoritos se guardan en tu PC. Los diagnósticos de WebView2 dependen de la configuración de Windows.</p></article>
+  <article><h3>Ad and tracker blocking</h3><p>Truel blocks requests to known advertising and tracking domains. On first launch, Truel tries to install the bundled copy of uBlock Origin Lite. Check the Extensions panel to see whether it’s active.</p></article>
+  <article><h3>Search on your terms</h3><p>Truel waits until you submit a search before sending it to your search engine. Choose DuckDuckGo, Google, Bing, or Brave Search.</p></article>
+  <article><h3>No Truel analytics</h3><p>Your settings and bookmarks stay on your PC. Windows controls the diagnostic data that WebView2 collects.</p></article>
  </div>
 </div></section>
-<section id="ayuda" class="wrap pair">
-<h2>Antes de abrir <br>Truel.</h2>
+<section id="faq" class="wrap pair">
+<h2>Getting started <br>with Truel.</h2>
 <div>
-<details open><summary>¿Qué necesito para usarlo?</summary><p>Windows 10 u 11 de 64 bits y el <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noreferrer">runtime de WebView2</a> actualizado. Abrí el ejecutable directamente. Esta primera versión no tiene firma digital ni actualizador propio.</p></details>
-<details><summary>¿Qué parte está hecha en Rust?</summary><p>Rust controla la ventana, las pestañas, las direcciones, los filtros y las preferencias. El motor Chromium llega a través de WebView2. La interfaz usa HTML, CSS y JavaScript locales.</p></details>
-<details><summary>¿Puedo agregar extensiones?</summary><p>En Extensiones elegí Cargar extensión local y seleccioná el manifest.json de una carpeta descomprimida de confianza. Conservá la carpeta. La compatibilidad depende de WebView2 y algunas funciones de Chromium pueden faltar.</p></details>
-<details><summary>¿Cómo cambio el fondo?</summary><p>Abrí una pestaña con Ctrl+T y elegí el botón de ajustes abajo a la derecha. Los cinco temas se guardan localmente. Para volver a la barra de direcciones, usá Ctrl+L.</p></details>
-<details><summary>¿Cómo compruebo la descarga?</summary><p>Este es el SHA-256 del ejecutable de la versión 0.1.0.</p><code>cae0785b27de5ebbd50dbe1b3e1f8baf419112ea61f7091d5b3462e3af86e575</code><button class="copy">Copiar SHA-256</button></details>
+<details open><summary>What do I need to run Truel?</summary><p>You’ll need 64-bit Windows 10 or 11 and an up-to-date <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noreferrer">WebView2 Runtime</a>. Open Truel.exe directly. This first release is unsigned and has no built-in updater. The browser interface is in Spanish.</p></details>
+<details><summary>Which parts of Truel use Rust?</summary><p>Rust manages the window, tabs, navigation, filters, and settings. WebView2 provides the Chromium engine. The interface uses HTML, CSS, and JavaScript bundled with the browser.</p></details>
+<details><summary>Can I add extensions?</summary><p>Click the puzzle piece icon, choose the option to load a local extension, and select the manifest.json file in a trusted, unpacked extension folder. Keep the folder in place. WebView2 supports some Chromium extensions, and individual features may vary.</p></details>
+<details><summary>How do I change the theme?</summary><p>Press Ctrl+T to open a new tab. Click the settings icon in the bottom right and choose one of five themes. Truel saves your choice on this PC.</p></details>
+<details><summary>How can I verify my download?</summary><p>Compare the SHA-256 hash of Truel.exe with the value below for version 0.1.0.</p><code>cae0785b27de5ebbd50dbe1b3e1f8baf419112ea61f7091d5b3462e3af86e575</code><button class="copy" type="button" aria-live="polite">Copy SHA-256</button></details>
 </div>
 </section>
 </main>
-<footer class="wrap"><a class="logo" href="#inicio"><svg><use href="#tree"/></svg>Truel</a><a href="Truel-Fuente.zip" download>Código fuente</a><a href="Truel.exe" download>Descargar para Windows</a></footer>
-<script src="site.js"></script></body></html>
-
+<footer class="wrap"><a class="logo" href="#top" aria-label="Truel home"><svg><use href="#tree"/></svg>Truel</a><a href="downloads/Truel.exe" download>Download for Windows</a></footer>
+<script src="web/site.js"></script>
+</body>
+</html>

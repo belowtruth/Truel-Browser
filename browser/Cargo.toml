@@ -2,7 +2,8 @@
 name = "truel"
 version = "0.1.0"
 edition = "2021"
-description = "Navegador de escritorio para Windows"
+description = "A lightweight Windows browser built with Rust and WebView2"
+license = "MIT"
 
 [[bin]]
 name = "Truel"

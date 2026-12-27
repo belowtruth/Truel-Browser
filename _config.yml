@@ -1,0 +1,8 @@
+title: Truel
+description: A lightweight web browser for Windows built with Rust and Chromium.
+exclude:
+  - browser
+  - README.md
+  - LICENSE
+  - .gitignore
+  - .gitattributes
