@@ -90,7 +90,27 @@ jobs:
           print(json.dumps(dict(encoding="base64",content=base64.b64encode(open("Truel.exe","rb").read()).decode())))
           PY
           echo "Truel executable git blob $(cat blob.txt)"
+          # Tag a full snapshot with the same executable in the source archive.
+          python - <<'PY' > commit.txt
+          import json, os, pathlib, subprocess
+          repo = "repos/" + os.environ["GITHUB_REPOSITORY"]
+          parent = os.environ["GITHUB_SHA"]
+          def api(path, payload=None):
+              cmd = ["gh", "api", repo + path]
+              if payload is not None:
+                  cmd += ["--method", "POST", "--input", "-"]
+              return json.loads(subprocess.check_output(cmd, input=None if payload is None else json.dumps(payload).encode()))
+          base = api("/git/commits/" + parent)["tree"]["sha"]
+          entries = [
+              {"path": "downloads/Truel.exe", "type": "blob", "mode": "100644", "sha": pathlib.Path("blob.txt").read_text().strip()},
+              {"path": "downloads/update.txt", "type": "blob", "mode": "100644", "content": pathlib.Path("update.txt").read_text()},
+          ]
+          tree = api("/git/trees", {"base_tree": base, "tree": entries})["sha"]
+          commit = api("/git/commits", {"message": "Bundle the verified Truel v0.2.0 executable and update manifest", "tree": tree, "parents": [parent]})
+          print(commit["sha"])
+          PY
+          echo "Truel release snapshot $(cat commit.txt)"
           printf '\n**SHA-256**\n\n`%s`\n' "$sha" >> notes.md
-          gh release create v0.2.0 Truel.exe update.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Truel v0.2.0' --notes-file notes.md --latest
+          gh release create v0.2.0 Truel.exe update.txt --repo "$GITHUB_REPOSITORY" --target "$(cat commit.txt)" --title 'Truel v0.2.0' --notes-file notes.md --latest
           gh release download v0.2.0 --repo "$GITHUB_REPOSITORY" -p Truel.exe -D check
           cmp Truel.exe check/Truel.exe
