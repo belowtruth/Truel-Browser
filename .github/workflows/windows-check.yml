@@ -1,0 +1,68 @@
+name: Windows WebView2 launch checks
+on:
+  push:
+    branches: [release-v0.2.0]
+    paths:
+      - '.github/workflows/windows-check.yml'
+      - 'browser/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the exact source revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/zipball/$GITHUB_SHA" > source.zip
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("source.zip") as files:
+              for f in files.infolist():
+                  name = f.filename.partition("/")[2]
+                  if f.is_dir() or not name.startswith(("browser/", "releases/")):
+                      continue
+                  dst = Path(name).resolve()
+                  assert Path.cwd() in dst.parents
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  dst.write_bytes(files.read(f))
+          PY
+      - name: Run isolated WebView2 startup checks
+        working-directory: browser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo +stable build --locked --offline
+          if ($LASTEXITCODE) { throw 'Debug build failed' }
+          $checks = @()
+          foreach ($mode in @('private','regular')) {
+            $env:TRUEL_TEST_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "truel-test-$mode")).FullName
+            $params = @{ FilePath = (Resolve-Path 'target/debug/Truel.exe').Path; WindowStyle = 'Hidden'; PassThru = $true }
+            if ($mode -eq 'private') { $params.ArgumentList = '--private' }
+            $p = Start-Process @params
+            $checks += [pscustomobject]@{ Mode = $mode; Folder = $env:TRUEL_TEST_DIR; Process = $p }
+          }
+          $failed = @()
+          foreach ($check in $checks) {
+            Write-Output "Startup check $($check.Mode)"
+            if (-not $check.Process.WaitForExit(58000)) { $failed += 'timeout' }
+            $log = Get-Content -Raw (Join-Path $check.Folder 'test.log')
+            Write-Output $log
+            if ($log -notmatch 'interfaz lista' -or $log -notmatch 'Vista 1 00000000' -or $log -notmatch 'captura 0' -or $log -notmatch 'fin') { $failed += $check.Mode }
+            if ($check.Mode -eq 'private') {
+              if ($log -notmatch 'prueba local sin cookies: true') { $failed += 'cookie check' }
+              if (Get-ChildItem -Directory -Force $check.Folder) { $failed += 'private profile cleanup' }
+            } else {
+              $seen = Join-Path $check.Folder 'Perfil/novedades.txt'
+              if (-not (Test-Path $seen) -or (Get-Content -Raw $seen).Trim() -ne '0.2.0') { $failed += 'release notes' }
+            }
+          }
+          if ($failed.Count) { throw ($failed -join ', ') }
