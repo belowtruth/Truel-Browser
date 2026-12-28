@@ -1,0 +1,96 @@
+name: Truel for Windows
+on:
+  push:
+    branches: [release-v0.2.0, main]
+    paths:
+      - 'browser/**'
+      - 'releases/v0.2.0.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the exact source revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/zipball/$GITHUB_SHA" > source.zip
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("source.zip") as files:
+              for f in files.infolist():
+                  name = f.filename.partition("/")[2]
+                  if f.is_dir() or not name.startswith(("browser/", "releases/")):
+                      continue
+                  dst = Path(name).resolve()
+                  assert Path.cwd() in dst.parents
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  dst.write_bytes(files.read(f))
+          PY
+      - name: Test and build the Windows x64 browser
+        working-directory: browser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check ui/ui.js
+          if ($LASTEXITCODE) { throw "Invalid interface script" }
+          node --check ui/private.js
+          if ($LASTEXITCODE) { throw "Invalid private window script" }
+          cargo +stable test --locked --offline
+          if ($LASTEXITCODE) { throw "Tests failed" }
+          cargo +stable build --release --locked --offline
+          if ($LASTEXITCODE) { throw "Build failed" }
+          $file = Get-Item 'target/release/Truel.exe'
+          if ($file.VersionInfo.FileVersion -ne '0.2.0') { throw "Unexpected version" }
+          $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          New-Item -ItemType Directory -Path '../dist' | Out-Null
+          Copy-Item $file.FullName ../dist/Truel.exe
+          Copy-Item ../releases/v0.2.0.md ../dist/notes.md
+          "truel-windows-x64 0.2.0 $($file.Length) $hash" | Set-Content ../dist/update.txt -Encoding ascii
+          Write-Output "Truel.exe SHA-256 $hash"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Truel-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.repository == 'belowtruth/Truel-Browser' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release Truel v0.2.0 for Windows x64')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Truel-Windows-x64
+      - name: Verify and publish v0.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r product version size sha < <(tr -d '\r' < update.txt)
+          test "$product" = truel-windows-x64
+          test "$version" = 0.2.0
+          test "$(stat -c %s Truel.exe)" = "$size"
+          echo "$sha  Truel.exe" | sha256sum --check --strict
+          python - <<'PY' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --method POST --input - --jq '.sha' > blob.txt
+          import base64, json
+          print(json.dumps(dict(encoding="base64",content=base64.b64encode(open("Truel.exe","rb").read()).decode())))
+          PY
+          echo "Truel executable git blob $(cat blob.txt)"
+          printf '\n**SHA-256**\n\n`%s`\n' "$sha" >> notes.md
+          gh release create v0.2.0 Truel.exe update.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Truel v0.2.0' --notes-file notes.md --latest
+          gh release download v0.2.0 --repo "$GITHUB_REPOSITORY" -p Truel.exe -D check
+          cmp Truel.exe check/Truel.exe
