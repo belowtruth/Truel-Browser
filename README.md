@@ -7,14 +7,34 @@ A lightweight browser for Windows x64. Rust handles windows, tabs, navigation, a
 ## Getting started
 
 1. Use 64-bit Windows 10 or 11 with an up-to-date [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The bundled extension requires Chromium 128 or newer.
-2. Download and run `Truel.exe`. Version 0.1.0 is unsigned and has no built-in updater. The browser interface is in Spanish.
+2. Download and run `Truel.exe`. Version 0.2.0 is unsigned. The browser interface is in Spanish.
 3. Open the puzzle piece menu to check that **uBlock Origin Lite** is enabled. Truel extracts its bundled copy on first launch using Windows’ `tar.exe`. If setup fails, use the install button in the same panel.
 
-To verify the published download, run `Get-FileHash .\Truel.exe -Algorithm SHA256` in PowerShell and compare it with the SHA-256 value for version 0.1.0.
+To verify the published download, run `Get-FileHash .\Truel.exe -Algorithm SHA256` in PowerShell and compare it with the SHA-256 value for version 0.2.0.
 
 ```text
-cae0785b27de5ebbd50dbe1b3e1f8baf419112ea61f7091d5b3462e3af86e575
+6a49bd140158a56659f5a203060de03dab6f7799a3b1ec2c7b785d39e0bbb0ff
 ```
+
+## What's new in v0.2.0
+
+[Release notes](releases/v0.2.0.md) · [GitHub Releases](https://github.com/belowtruth/Truel-Browser/releases)
+
+**Upgrading from v0.1.0** requires one manual replacement. Close Truel, replace the executable, then reopen it. Keep your existing profile to retain bookmarks and settings. Release notes appear once per version on the first regular launch. Open **Menú → Novedades y actualizaciones** to see them again.
+
+### Private windows
+
+Press **Ctrl+Shift+N** or launch **Truel.exe --private**. Each window runs in a separate process with a fresh temporary WebView2 InPrivate profile. A local check verifies cookie and local storage blocking before the browser opens. If the check fails, the window closes instead of using the regular profile. Use an up-to-date WebView2 Runtime.
+
+Private windows enforce HTTPS and strict tracking prevention. They disable downloads, Save As, extensions, site permissions, autofill and bookmarking. They keep navigation in memory for open tabs and omit Truel's history and recently closed list. Blocking cookies may break sign-ins. Closing the window normally removes its temporary directory.
+
+Websites can see your IP address. Your search provider receives submitted queries. Windows or the network can retain records, and a crash or a locked file can prevent complete temporary folder cleanup.
+
+### Updates
+
+Automatic updates are enabled by default. Regular windows check a fixed HTTPS URL under this repository on raw.githubusercontent.com at startup, with a 24-hour interval after a successful check. Private windows never initiate update checks. The updates panel includes a manual check and an off switch.
+
+Truel only accepts a higher three-part version. It fetches the executable from the project's GitHub Pages site without redirects and verifies the byte count, x64 PE header and SHA-256. The update channel trusts this repository and HTTPS. The checksum is an integrity check, not a publisher signature. The updater keeps the old version as a .bak file next to the executable. It requires a writable directory and never requests elevation. Reopen Truel to use an update.
 
 ## Everyday use
 
@@ -24,6 +44,7 @@ Drag tabs to reorder them or middle-click a tab to close it.
 
 | Shortcut | Action |
 | --- | --- |
+| Ctrl+Shift+N | Open an isolated private window |
 | Ctrl+L or F6 | Focus the address bar |
 | Ctrl+T / Ctrl+W | Open or close a tab |
 | Ctrl+Shift+T | Reopen a recently closed tab |
@@ -40,7 +61,7 @@ Drag tabs to reorder them or middle-click a tab to close it.
 
 Truel does not collect usage analytics. The browser requests strict tracking prevention, disables password autosave and general autofill, and uses a local list to block known advertising and tracking domains. Switch to balanced tracking prevention if a site has trouble loading.
 
-Truel stores its profile under `%LOCALAPPDATA%\Truel`. Its own history list is off by default. When enabled, it keeps up to 300 recent addresses. The last 20 closed tabs are available in memory for the current session. WebView2 can still store cookies, cache, and other browsing data. Use the privacy panel to clear that data. Windows controls [WebView2 diagnostics](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
+Regular windows store their profile under `%LOCALAPPDATA%\Truel`. Its own history list is off by default. When enabled, it keeps up to 300 recent addresses. The last 20 closed tabs are available in memory for the current session. WebView2 can still store cookies, cache, and other browsing data. Use the privacy panel to clear that data. Windows controls [WebView2 diagnostics](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
 
 To add an unpacked Chromium extension, open the puzzle piece menu and choose the local extension option. Select the extension’s `manifest.json` and keep its folder in place. Only load extensions you trust. WebView2 supports a subset of Chromium extension features. Extensions loaded from folders need manual updates.
 
@@ -67,7 +88,7 @@ Open `browser\target\release\Truel.exe`. The build uses the Windows SDK resource
 | [index.html](index.html) and [web/](web/) | English website and interactive theme preview |
 | [downloads/](downloads/) | Windows executable served by the website |
 
-GitHub Pages serves the root of `main`. The website has one download, the Windows executable. When replacing it, update the version, file size, and SHA-256 in the website and README.
+GitHub Pages serves the root of `main`. The website has one download, the Windows executable. After a release, publish the exact release binary and its update.txt manifest together in downloads/ and update the version, size and SHA-256 on the website and in this README.
 
 ## License and third-party software
 

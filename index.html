@@ -23,7 +23,7 @@
 <h1>Browse at your own pace.</h1>
 <p>Truel is a lightweight Windows browser built with Rust. It comes with uBlock Origin Lite.</p>
 <a class="download" href="downloads/Truel.exe" download><svg viewBox="0 0 20 20" fill="currentColor" stroke="none"><path d="M1 1h8.2v8.2H1zm9.8 0H19v8.2h-8.2zM1 10.8h8.2V19H1zm9.8 0H19V19h-8.2z"/></svg>Download for Windows</a>
-<small>Version 0.1.0 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; 10.1 MB</small>
+<small><a href="https://github.com/belowtruth/Truel-Browser/releases/tag/v0.2.0" aria-label="Read the release notes for version 0.2.0">Version 0.2.0</a> &nbsp;·&nbsp; x64 &nbsp;·&nbsp; 10.2 MB</small>
 </section>
 <section id="themes" aria-label="Theme preview" class="wrap show">
  <div class="preview" data-mode="Forest" role="img" aria-label="Truel’s new tab page in the Forest theme">
@@ -46,7 +46,7 @@
  </div>
 </section>
 <section id="privacy"><div class="wrap pair">
- <div><h2>You control <br>your history.</h2><p>Truel’s history list is off by default. You can turn it on, clear the list, or delete browsing data from the Privacy menu.</p></div>
+ <div><h2>You control <br>your history.</h2><p>Press Ctrl+Shift+N for a private window. Truel blocks cookies and downloads, skips history and removes its temporary profile when you close the window.</p></div>
  <div class="notes">
   <article><h3>Ad and tracker blocking</h3><p>Truel blocks requests to known advertising and tracking domains. On first launch, Truel tries to install the bundled copy of uBlock Origin Lite. Check the Extensions panel to see whether it’s active.</p></article>
   <article><h3>Search on your terms</h3><p>Truel waits until you submit a search before sending it to your search engine. Choose DuckDuckGo, Google, Bing, or Brave Search.</p></article>
@@ -56,11 +56,13 @@
 <section id="faq" class="wrap pair">
 <h2>Getting started <br>with Truel.</h2>
 <div>
-<details open><summary>What do I need to run Truel?</summary><p>You’ll need 64-bit Windows 10 or 11 and an up-to-date <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noreferrer">WebView2 Runtime</a>. Open Truel.exe directly. This first release is unsigned and has no built-in updater. The browser interface is in Spanish.</p></details>
+<details open><summary>What do I need to run Truel?</summary><p>You’ll need 64-bit Windows 10 or 11 and an up-to-date <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noreferrer">WebView2 Runtime</a>. Open Truel.exe directly. This build is unsigned. The browser interface is in Spanish.</p></details>
+<details><summary>How do I update Truel?</summary><p>If you use v0.1.0, close Truel and replace Truel.exe once. From v0.2.0, regular windows check GitHub for updates at startup, normally once a day. The new version takes effect when you reopen the browser. Use <strong>Menú → Novedades y actualizaciones</strong> to review changes, check manually or turn off automatic updates.</p></details>
+<details><summary>What does a private window protect?</summary><p>Private windows use a separate WebView2 InPrivate profile. They require HTTPS and disable extensions, permissions, cookies, bookmarks and downloads. Some sites may stop working. Sites can still see your IP, and search providers receive your queries. Windows and network operators can keep records. A crash can leave temporary files.</p></details>
 <details><summary>Which parts of Truel use Rust?</summary><p>Rust manages the window, tabs, navigation, filters, and settings. WebView2 provides the Chromium engine. The interface uses HTML, CSS, and JavaScript bundled with the browser.</p></details>
 <details><summary>Can I add extensions?</summary><p>Click the puzzle piece icon, choose the option to load a local extension, and select the manifest.json file in a trusted, unpacked extension folder. Keep the folder in place. WebView2 supports some Chromium extensions, and individual features may vary.</p></details>
 <details><summary>How do I change the theme?</summary><p>Press Ctrl+T to open a new tab. Click the settings icon in the bottom right and choose one of five themes. Truel saves your choice on this PC.</p></details>
-<details><summary>How can I verify my download?</summary><p>Compare the SHA-256 hash of Truel.exe with the value below for version 0.1.0.</p><code>cae0785b27de5ebbd50dbe1b3e1f8baf419112ea61f7091d5b3462e3af86e575</code><button class="copy" type="button" aria-live="polite">Copy SHA-256</button></details>
+<details><summary>How can I verify my download?</summary><p>Compare the SHA-256 hash of Truel.exe with the value below for version 0.2.0.</p><code>6a49bd140158a56659f5a203060de03dab6f7799a3b1ec2c7b785d39e0bbb0ff</code><button class="copy" type="button" aria-live="polite">Copy SHA-256</button></details>
 </div>
 </section>
 </main>
