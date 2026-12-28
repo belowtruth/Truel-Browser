@@ -1,6 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s),send=s=>window.chrome.webview.postMessage(s);
 const paths={
+ update:'M4 12a8 8 0 1 1 2.34 5.66M4 5v7h7M12 8v4l2 2',
+ moon:'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14z',
  plus:'M5 12h14M12 5v14',minus:'M5 12h14',x:'M6 6l12 12M6 18L18 6',
  max:'M5 5h14v14H5z',restore:'M8 8V5h11v11h-3M5 8h11v11H5z',
  back:'M20 12H4m7-7-7 7 7 7',forward:'M4 12h16m-7-7 7 7-7 7',
@@ -41,7 +43,7 @@ function btn(cmd,cl,title,ic){
 }
 document.querySelectorAll('[data-ico]').forEach(e=>{e.append(icon(e.dataset.ico));if(e.title)e.ariaLabel=e.title});
 const tabBox=$('#tabs'),url=$('#url'),query=$('#query'),side=$('aside'),content=$('#content');
-let state={},current={},editing=false,lastTabs='',lastPanel='',lastFav='',toastTimer,dragging=false;
+let notesSeen=false,state={},current={},editing=false,lastTabs='',lastPanel='',lastFav='',toastTimer,dragging=false;
 function time(){
  const d=new Date();
  $('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -75,10 +77,15 @@ function render(s){
  const changed=current.id!==s.tabs[s.active].id;
  if(changed){editing=false;query.value=''}
  state=s;current=s.tabs[s.active];const t=current;
- document.documentElement.dataset.theme=s.theme;
+ document.documentElement.dataset.theme=s.private?'Privado':s.theme;
+ $('#privateInfo').hidden=$('#privateBadge').hidden=!s.private;
+ if(s.private){
+   for(const sel of ['#fav','#shield','[data-do="panel extensions"]','[data-do="downloads"]','.tune','#quick']) $(sel).hidden=true;
+   document.title='Truel — Ventana privada';
+ }
  document.body.classList.toggle('full',s.full);
  document.documentElement.style.setProperty('--right',s.panel?'338px':'0px');
- $('#center').hidden=!!t.url;$('.signature').hidden=!!t.url;$('.tune').hidden=!!t.url;
+ $('#center').hidden=!!t.url;$('.signature').hidden=!!t.url;$('.tune').hidden=s.private||!!t.url;
  renderTabs(s);
  if(!editing)url.value=t.url;
  $('#scheme').replaceChildren(icon(!t.url?'search':t.url.startsWith('https://')?'lock':t.url.startsWith('http://')?'warning':'puzzle'));
@@ -95,12 +102,12 @@ function render(s){
   lastFav=f;$('#quick').replaceChildren();
   s.favs.slice(0,4).forEach(([u,t])=>{const b=btn('go '+u,'',t);b.append(el('span','cut',hostname(u)));$('#quick').append(b)});
  }
- const k=JSON.stringify([s.panel,s.favs,s.history,s.theme,s.engine,s.filter,s.strict,s.remember,s.blocked,s.extensions,s.downloading,s.canInstall,!!t.url]);
+ const k=JSON.stringify([s.panel,s.updates,s.updateMessage,s.checking,s.installed,s.favs,s.history,s.theme,s.engine,s.filter,s.strict,s.remember,s.blocked,s.extensions,s.downloading,s.canInstall,!!t.url]);
  if(lastPanel!==k){lastPanel=k;renderPanel(s)}
 }
 function renderPanel(s){
  const key=s.panel;side.hidden=!key;if(!key)return;
- const titles={menu:'Truel',appearance:'Apariencia',extensions:'Extensiones',favorites:'Favoritos',history:'Historial',privacy:'Privacidad',downloads:'Descargas'};
+ const titles={menu:'Truel',changes:'Novedades',appearance:'Apariencia',extensions:'Extensiones',favorites:'Favoritos',history:'Historial',privacy:'Privacidad',downloads:'Descargas'};
  const same=$('#panelName').textContent===titles[key];const y=same?side.scrollTop:0;
  $('#panelName').textContent=titles[key]||'Truel';$('#up').hidden=key==='menu';content.replaceChildren();
  const add=(...items)=>content.append(...items),hr=()=>add(el('hr')),title=t=>add(el('h3','',t)),note=t=>add(el('p','',t));
@@ -111,8 +118,23 @@ function renderPanel(s){
   r.append(el('span','',name),sw);add(r);return r;
  };
  const pref=(key,name)=>toggle(name,s[key],'pref '+key+' '+!s[key]);
- if(key==='menu'){
-  row('plus','Nueva pestaña','new','Ctrl+T');row('time','Reabrir pestaña','reopen','Ctrl+Mayús+T');hr();
+ if(s.private && key==='menu'){
+  row('plus','Nueva pestaña','new','Ctrl+T');
+  row('moon','Otra ventana privada','private','Ctrl+Mayús+N');
+  hr();row('shield','Protecciones','panel privacy');
+  row('screen','Pantalla completa','fullscreen','F11');
+  hr();row('x','Cerrar ventana privada','quit','Alt+F4');
+  note('Al cerrar esta ventana, Truel descarta su sesión. Las otras ventanas siguen abiertas.');
+ }else if(s.private && key==='privacy'){
+  title('Ventana privada');
+  note('Solo HTTPS. Truel bloquea las cookies, las descargas y los permisos del sitio. Las extensiones y el autocompletado están desactivados.');
+  note('Solicitudes bloqueadas por el filtro local en esta ventana: '+s.blocked+'.');
+  hr();title('Qué queda al cerrar');
+  note('Truel no guarda búsquedas, historial, favoritos ni pestañas cerradas. Al cerrar la ventana, elimina su perfil temporal. Si el programa falla, pueden quedar archivos.');
+  note('El buscador recibe lo que escribís al enviar la búsqueda. Los sitios ven tu IP y tu red puede registrar conexiones. Windows puede conservar registros del sistema.');
+  action('quit','Cerrar ventana privada');
+ }else if(key==='menu'){
+  row('plus','Nueva pestaña','new','Ctrl+T');row('moon','Ventana privada','private','Ctrl+Mayús+N');row('time','Reabrir pestaña','reopen','Ctrl+Mayús+T');hr();
   row('star','Favoritos','panel favorites','Ctrl+Mayús+B');row('time','Historial','panel history','Ctrl+H');
   row('download','Descargas','downloads','Ctrl+J');hr();
   row('tune','Apariencia','panel appearance');row('shield','Privacidad','panel privacy');row('puzzle','Extensiones','panel extensions');
@@ -121,7 +143,22 @@ function renderPanel(s){
   sel.onchange=()=>send('pref engine '+sel.value);slot.append(sel);add(slot);hr();
   row('screen','Pantalla completa','fullscreen','F11');
   if(current.url)row('code','Herramientas de desarrollo','tools','F12');
-  hr();note('Truel 0.1.0 · Windows x64');
+  hr();row('update','Novedades y actualizaciones','panel changes','v'+s.version);
+ }else if(key==='changes' && !s.private){
+  const top=el('div','release-heading');
+  top.append(icon('moon'),el('strong','','Truel '+s.version));add(top);
+  title('Ventanas privadas');
+  note('Abrí una con Ctrl+Mayús+N. Cada ventana tiene su propio perfil temporal. Truel lo elimina al cerrar y no guarda historial, favoritos ni pestañas cerradas.');
+  title('Menos rastreo');
+  note('Solo HTTPS. Las cookies, las descargas, los permisos y las extensiones están bloqueados en las ventanas privadas. Algunos sitios pueden dejar de funcionar. Tu IP sigue siendo visible.');
+  action('private','Abrir ventana privada',true);
+  hr();title('Actualizaciones');
+  pref('updates','Actualizar automáticamente');
+  note('Al iniciar en modo normal, Truel consulta GitHub para buscar nuevas versiones. Los cambios se aplican al volver a abrir el navegador.');
+  if(s.updateMessage){const status=el('p','update-status',s.updateMessage);status.setAttribute('role','status');add(status)}
+  if(!s.installed)action('check-updates',s.checking?'Buscando…':'Buscar actualizaciones').disabled=s.checking;
+  action('panel none','Cerrar');
+  if(!notesSeen){notesSeen=true;send('notes-seen')}
  }else if(key==='appearance'){
   title('Tema de Truel');
   for(const [n,a,b] of [['Bosque','#142926','#6e8d73'],['Niebla','#97afa3','#e2ece6'],['Océano','#18314b','#6e9db8'],['Tinta','#141418','#464653'],['Papel','#d6d1c5','#f3f2ec']]){
@@ -129,6 +166,7 @@ function renderPanel(s){
   }
   hr();note('El tema se aplica a las barras y a cada pestaña nueva. El reloj usa la hora de Windows.');
  }else if(key==='privacy'){
+  action('private','Abrir ventana privada',true);note('Ctrl+Mayús+N · Sin cookies, historial guardado ni descargas.');hr();
   pref('filter','Filtro local de Truel');
   note(s.blocked+' solicitudes bloqueadas en esta sesión. El filtro local usa una lista de dominios de anuncios y rastreo.');
   pref('strict','Prevención estricta');note(s.strict?'Si un sitio falla, desactivá este ajuste para usar el modo equilibrado de WebView2.':'WebView2 está en modo equilibrado.');
@@ -171,7 +209,7 @@ document.addEventListener('keydown',e=>{
 url.onfocus=()=>{editing=true;url.select()};url.oninput=()=>editing=true;
 url.onblur=()=>{editing=false;url.value=current.url||''};
 $('#location').onsubmit=e=>{e.preventDefault();const q=url.value.trim();if(q){editing=false;send('go '+q);url.blur()}};
-$('#search').onsubmit=e=>{e.preventDefault();if(query.value.trim())send('go '+query.value.trim())};
+$('#search').onsubmit=e=>{e.preventDefault();if(query.value.trim()){send('go '+query.value.trim());if(state.private)query.value=''}};
 window.chrome.webview.addEventListener('message',e=>{
  const m=JSON.parse(e.data);
  if(m.focus){url.focus();url.select();return}

@@ -38,8 +38,12 @@ impl Com{
  pub unsafe fn number(&self,idx:usize)->i32{number(self.0,idx)}
  pub unsafe fn put_text(&self,idx:usize,v:&str)->i32{call!(self.0,idx,*const u16=>wide(v).as_ptr())}
  pub unsafe fn on(&self,idx:usize,iid:u128,f:impl Fn(Raw,Raw)+'static){
+    let ok=self.listen(idx,iid,f);
+    debug_assert!(ok.is_some(),"evento {idx}");
+ }
+ pub unsafe fn listen(&self,idx:usize,iid:u128,f:impl Fn(Raw,Raw)+'static)->Option<()>{
     let mut tok=0i64;let cb=callback(iid,f);
-    let hr=call!(self.0,idx,Raw=>cb.0,*mut i64=>&mut tok);debug_assert!(hr>=0,"evento {idx}: {hr:X}");
+    let hr=call!(self.0,idx,Raw=>cb.0,*mut i64=>&mut tok);if hr<0{crate::trace(&format!("evento {idx}: {hr:X}"));None}else{Some(())}
  }
 }
 pub unsafe fn read(p:Raw,idx:usize)->String{
@@ -110,6 +114,7 @@ unsafe extern "system" fn option(_:Raw,id:*const Guid,out:*mut Raw)->i32{
  *out=match *id{
   IUNKNOWN=>(&OPTIONS as *const &Options).cast_mut().cast(),
   x if x==guid(0x2fde08a8_1e9a_4766_8c05_95a9ceb9d1c5)=>(&OPTIONS as *const &Options).cast_mut().cast(),
+  x if x==guid(0x57d29cc3_c84f_42a0_b0e2_effbd5e179de)&&crate::private::enabled()=>(&NO as *const &Switch).cast_mut().cast(),
   x if x==guid(0x4a5c436e_a9e3_4a2e_89c3_910d3513f5cc)||x==guid(0x0ae35d64_c47f_4464_814e_259c345d1501)||x==guid(0x57d29cc3_c84f_42a0_b0e2_effbd5e179de)=>(&YES as *const &Switch).cast_mut().cast(),
   _=>null_mut()
  };
@@ -121,6 +126,9 @@ unsafe fn copy(s:&str,out:*mut *mut u16)->i32{
  copy_nonoverlapping(w.as_ptr(),*out,w.len());0
 }
 unsafe extern "system" fn args(_:Raw,o:*mut *mut u16)->i32{
+ if crate::private::enabled(){
+    return copy("--no-first-run --disable-sync --disable-domain-reliability --disable-background-mode --disable-breakpad --disable-background-networking --disable-extensions --no-pings --no-referrers --disable-quic --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-blink-features=FileSystemAccessLocal,WebShare --disable-features=msEdgeShoppingAssistant,msEdgeCollections,msEdgePersonalizationReporting,Prerender2,SpeculationRulesPrefetchProxy",o)
+ }
  copy("--no-first-run --disable-sync --disable-domain-reliability --disable-background-mode --disable-breakpad --disable-features=msEdgeShoppingAssistant,msEdgeCollections,msEdgePersonalizationReporting",o)
 }
 unsafe extern "system" fn lang(_:Raw,o:*mut *mut u16)->i32{copy("es-AR",o)}
@@ -131,6 +139,7 @@ unsafe extern "system" fn st(_:Raw,_:*const u16)->i32{0x80004001u32 as i32}
 unsafe extern "system" fn sb(_:Raw,_:i32)->i32{0x80004001u32 as i32}
 const BASE:Base=Base{query:option,add:keep,release:keep};
 static OPTIONS:&Options=&Options{base:BASE,args,sa:st,lang,sl:st,version,sv:st,sso:no,ss:sb};
+static NO:&Switch=&Switch{base:BASE,get:no,set:sb};
 static YES:&Switch=&Switch{base:BASE,get:yes,set:sb};
 pub unsafe fn boot(folder:&Path,cb:&Com)->Result<(),String>{
  let mut candidates=Vec::new();

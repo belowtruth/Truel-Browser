@@ -1,5 +1,7 @@
 #![windows_subsystem="windows"]
 #![allow(clippy::missing_safety_doc)]
+mod private;
+mod updates;
 mod win;
 mod com;
 mod model;
@@ -11,7 +13,7 @@ use com::*;
 use model::*;
 use win::*;
 use views::*;
-enum Event{Environment(i32,Option<Com>),Ready(u64,i32,Option<Com>),Command(String),New(String),Load(u64,bool,bool),Changed(u64),Full(u64,bool),Notice(String),Blocked,Extensions(Vec<Com>)}
+enum Event{Checked(bool),Environment(i32,Option<Com>),Ready(u64,i32,Option<Com>),Command(String),New(String),Load(u64,bool,bool),Changed(u64),Full(u64,bool),Notice(String),Blocked,Extensions(Vec<Com>)}
 thread_local!{static QUEUE:RefCell<VecDeque<Event>>=const{RefCell::new(VecDeque::new())};}
 fn queue(e:Event){QUEUE.with(|q|q.borrow_mut().push_back(e));post(WAKE)}
 fn test_mode()->bool{cfg!(debug_assertions)&&std::env::var_os("TRUEL_TEST_DIR").is_some()}
@@ -30,14 +32,14 @@ impl Tab{
  }
 }
 struct App{
- h:H,host:H,env:Option<Com>,shell:Option<View>,spare:Option<View>,profile:Option<Com>,
- tabs:Vec<Tab>,active:usize,seq:u64,closed:Vec<String>,prefs:Prefs,panel:String,
+ h:H,host:H,env:Option<Com>,probe:Option<View>,shell:Option<View>,spare:Option<View>,profile:Option<Com>,
+ updates:updates::Updates,tabs:Vec<Tab>,active:usize,seq:u64,closed:Vec<String>,prefs:Prefs,panel:String,
  full:Option<Full>,element:bool,ready:bool,extensions:Vec<Com>,downloading:bool,count:u64,
 }
 impl App{
  fn new(h:H,host:H,prefs:Prefs)->Self{
   FILTER.store(prefs.filter,Ordering::Relaxed);
-  Self{h,host,env:None,shell:None,spare:None,profile:None,tabs:vec![Tab{id:2,..Default::default()}],active:0,seq:2,closed:vec![],prefs,panel:String::new(),full:None,element:false,ready:false,extensions:vec![],downloading:false,count:0}
+  Self{h,host,updates:updates::Updates::default(),env:None,probe:None,shell:None,spare:None,profile:None,tabs:vec![Tab{id:2,..Default::default()}],active:0,seq:2,closed:vec![],prefs,panel:String::new(),full:None,element:false,ready:false,extensions:vec![],downloading:false,count:0}
  }
  fn active(&self)->&Tab{&self.tabs[self.active]}
  fn current(&self)->Option<&View>{self.active().view.as_ref()}
@@ -50,9 +52,10 @@ impl App{
   let x=self.extensions.iter().map(|e|format!("[{},{},{}]",quote(&e.text(3)),quote(&e.text(4)),e.number(6)!=0)).collect::<Vec<_>>().join(",");
   let p=&self.prefs;
   let history=if self.panel=="history"{json_links(&p.history)}else{"[]".into()};
-  self.send(&format!(r#"{{"tabs":[{tabs}],"active":{},"theme":{},"engine":{},"filter":{},"strict":{},"remember":{},"favs":{},"history":{history},"panel":{},"max":{},"full":{},"blocked":{},"extensions":[{x}],"downloading":{},"canInstall":{}}}"#,
-     self.active,quote(&p.theme),quote(&p.engine),p.filter,p.strict,p.remember,json_links(&p.favs),quote(&self.panel),IsZoomed(self.h)!=0,self.element||self.full.is_some(),self.count,self.downloading,self.profile.is_some()));
-  SetWindowTextW(self.h,wide(&format!("{} — Truel",self.active().label())).as_ptr());
+  self.send(&format!(r#"{{"private":{},"version":{},"updates":{},"updateMessage":{},"checking":{},"installed":{},"tabs":[{tabs}],"active":{},"theme":{},"engine":{},"filter":{},"strict":{},"remember":{},"favs":{},"history":{history},"panel":{},"max":{},"full":{},"blocked":{},"extensions":[{x}],"downloading":{},"canInstall":{}}}"#,
+     p.private,quote(updates::VERSION),p.updates,quote(&self.updates.message),self.updates.busy(),self.updates.installed,self.active,quote(&p.theme),quote(&p.engine),p.filter,p.strict,p.remember,json_links(&p.favs),quote(&self.panel),IsZoomed(self.h)!=0,self.element||self.full.is_some(),self.count,self.downloading,self.profile.is_some()));
+  let title=if p.private{"Truel — Ventana privada".into()}else{format!("{} — Truel",self.active().label())};
+  SetWindowTextW(self.h,wide(&title).as_ptr());
  }
  unsafe fn fail(&self,txt:&str){
     trace(txt);if !test_mode(){dialog(txt,false);}PostMessageW(self.h,WAKE,1,0);
@@ -96,11 +99,14 @@ impl App{
    let was_active=i==self.active;
    if was_active{self.hide()}
    let t=self.tabs.remove(i);
-   if http(&t.url){self.closed.push(t.url);if self.closed.len()>20{self.closed.remove(0);}}
+   if !self.prefs.private&&http(&t.url){self.closed.push(t.url);if self.closed.len()>20{self.closed.remove(0);}}
    if i<self.active||self.active>=self.tabs.len(){self.active-=1}
    if was_active{self.activate(self.active)}
  }
  unsafe fn navigate(&mut self,url:String){
+   if self.prefs.private && !private::secure(&url){
+     self.notice("La ventana privada solo admite direcciones HTTPS.");return
+   }
    self.panel.clear();
    let i=self.active;
    let tab=&mut self.tabs[i];tab.url=url;tab.busy=true;
@@ -130,7 +136,7 @@ impl App{
     tab.back=v.web.number(38)!=0;tab.fwd=v.web.number(39)!=0;
     if let Some((busy,ok))=load{
        tab.busy=busy;
-       if ok&&self.prefs.remember&&http(&tab.url){
+       if ok&&!self.prefs.private&&self.prefs.remember&&http(&tab.url){
           self.prefs.history.retain(|(u,_)|*u!=tab.url);
           self.prefs.history.insert(0,(tab.url.clone(),tab.label()));self.prefs.history.truncate(300);self.prefs.save()
        }
@@ -142,14 +148,32 @@ impl App{
     Event::Environment(hr,env)=>{
       trace(&format!("Entorno {hr:08X}"));
       let Some(en)=env else{self.fail(&format!("No se pudo iniciar WebView2 ({hr:08X})."));return};
-      let r=controller(&en,self.h,0);
+      let r=if self.prefs.private {
+        if !private::matches_folder(&en,&self.prefs.root){
+           self.fail(private::FAILED);return
+        }
+        SetTimer(self.h,202,20000,0);
+        controller(&en,self.host,private::PROBE)
+      }else{controller(&en,self.h,0)};
       if r<0{self.fail(&format!("Se necesita WebView2 actualizado ({r:08X})."));return}
       self.env=Some(en);
+    }
+    Event::Ready(private::PROBE,_,c)=>{
+      self.probe=c.and_then(|ctrl|private::probe(ctrl,&self.prefs.root));
+      if self.probe.is_none(){self.fail(private::FAILED)}
+    }
+    Event::Checked(ok)=>{
+      KillTimer(self.h,202);
+      trace(&format!("prueba local sin cookies: {ok}"));
+      if !ok || self.probe.is_none() || controller(self.env.as_ref().unwrap(),self.h,0)<0 {
+        self.fail(private::FAILED)
+      }
     }
     Event::Ready(id,hr,c)=>{
       trace(&format!("Vista {id} {hr:08X}"));
       let Some(v)=c.and_then(|p|View::new(p,id,self.env.as_ref().unwrap())) else{
-        if id==0{self.fail(&format!("No se pudo abrir la interfaz ({hr:08X})."))}
+        if self.prefs.private{self.fail(private::FAILED)}
+        else if id==0{self.fail(&format!("No se pudo abrir la interfaz ({hr:08X})."))}
         else{if let Some(i)=self.pos(id){self.tabs[i].pending=false;self.tabs[i].busy=false}self.notice("No se pudo abrir la vista web.")}
         return
       };
@@ -157,7 +181,8 @@ impl App{
          self.shell=Some(v);self.layout();self.focus();
          controller(self.env.as_ref().unwrap(),self.host,1);
       }else{
-         if self.profile.is_none(){self.prepare(&v)}
+         self.probe.take();
+         if !self.prefs.private&&self.profile.is_none(){self.prepare(&v)}
          if id==1{self.spare=Some(v)}
          else if let Some(i)=self.pos(id){self.tabs[i].view=Some(v);self.tabs[i].pending=false;self.visit(i);}
       }
@@ -176,10 +201,26 @@ impl App{
  unsafe fn command(&mut self,s:&str){
     let (cmd,arg)=s.split_once(' ').unwrap_or((s,""));
     let id=arg.parse().unwrap_or(0u64);
+    if self.prefs.private && !private::allowed(cmd,arg){
+      self.notice("Esta función está desactivada en la ventana privada.");return
+    }
     match cmd{
-      "ready"=>{self.ready=true;trace("interfaz lista");self.state();
-          if let Some(url)=std::env::args().nth(1).filter(|v|http(v)){self.navigate(url)}
+      "private"=>{
+        self.panel.clear();self.layout();
+        if std::env::current_exe().and_then(|path|std::process::Command::new(path).arg("--private").spawn()).is_err(){
+          self.notice("No se pudo abrir la ventana privada.")
+        }
       }
+      "ready" if !self.ready=>{
+         self.ready=true;trace("interfaz lista");
+         if !self.prefs.private {
+            if let Some(url)=std::env::args().nth(1).filter(|v|http(v)){self.navigate(url)}
+            if updates::show_notes(&self.prefs){self.panel="changes".into();self.layout();self.focus()}
+            self.updates.start(&self.prefs,false);
+         }
+      }
+      "notes-seen" if self.panel=="changes"=>updates::seen(&self.prefs),
+      "check-updates"=>self.updates.start(&self.prefs,true),
       "new"=>self.add_tab(String::new()),
       "reopen"=>if let Some(url)=self.closed.pop(){self.add_tab(url)},
       "go"=>if let Some(url)=destination(arg,&self.prefs.engine){self.navigate(url)}else{self.notice("Escribí una búsqueda o una dirección HTTP o HTTPS.")},
@@ -214,6 +255,7 @@ impl App{
       "pref"=>if let Some((k,v))=arg.split_once(' '){
         self.prefs.set(k,v);FILTER.store(self.prefs.filter,Ordering::Relaxed);
         if k=="strict"{self.privacy()}
+        if k=="updates" && !self.prefs.updates{self.updates.cancel()}
         if !self.prefs.remember{self.prefs.history.clear();self.closed.clear();}
         self.prefs.save();
       }
@@ -247,13 +289,24 @@ impl App{
 
 fn main(){unsafe{
  #[cfg(debug_assertions)]if let Some(p)=option_env!("TRUEL_INTEGRATION"){std::env::set_var("TRUEL_TEST_DIR",p)}
- if !test_mode()&&!once(){dialog("Truel ya está abierto.",false);return}
+ let private=std::env::args_os().skip(1).any(|s|s=="--private");
+ private::set_mode(private);
+ if !private&&!test_mode()&&!once(){dialog("Truel ya está abierto.",false);return}
  if OleInitialize(0)<0{return}
  let mut root=PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Truel");
  if test_mode(){root=PathBuf::from(std::env::var_os("TRUEL_TEST_DIR").unwrap()).join("Perfil");}
- if let Err(e)=fs::create_dir_all(&root){dialog(&e.to_string(),false);return}
+ let session=if private{
+    let parent=if test_mode(){root.parent().unwrap().to_owned()}else{std::env::temp_dir()};
+    match private::Session::new(&parent){
+      Ok(s)=>{root=s.path.clone();Some(s)}
+      Err(_)=>{dialog("No se pudo crear un perfil privado aislado.",false);return}
+    }
+ }else{
+    if let Err(e)=fs::create_dir_all(&root){dialog(&e.to_string(),false);return}
+    None
+ };
  let (h,host)=make_window();
- let prefs=Prefs::load(root.clone());let mut app=App::new(h,host,prefs);
+ let prefs=if private{Prefs::isolated(root.clone())}else{Prefs::load(root.clone())};let mut app=App::new(h,host,prefs);
  trace("inicio");
  let cb=callback(ENV_CB,|hr,p|queue(Event::Environment(hr as i32,if !p.is_null(){Some(Com::retain(p))}else{None})));
  if let Err(msg)=boot(&root.join("Motor"),&cb){app.fail(&msg)}
@@ -264,10 +317,21 @@ fn main(){unsafe{
    WAKE if m.w==1=>{break}
    WAKE=>{while let Some(e)=QUEUE.with(|q|q.borrow_mut().pop_front()){app.handle(e)}}
    RESIZE=>{app.layout();app.state();}
-   FETCH=>{app.downloading=false;if m.w==1{app.add_ext(&app.prefs.root.join("ubol"))}else{app.notice("No se pudo instalar uBlock Origin Lite. Reintentá desde Extensiones.")};app.state();}
+   updates::FINISHED if !private=>{
+     if app.updates.finish(){app.notice(&app.updates.message)}
+     app.state()
+   }
+   FETCH if !private=>{app.downloading=false;if m.w==1{app.add_ext(&app.prefs.root.join("ubol"))}else{app.notice("No se pudo instalar uBlock Origin Lite. Reintentá desde Extensiones.")};app.state();}
+   0x113 if m.w==202 && private=>{KillTimer(h,202);app.fail(private::FAILED)}
    #[cfg(debug_assertions)]0x113 if m.w==201 && test_mode()=>smoke::tick(&mut app),
    _=>{TranslateMessage(&m);DispatchMessageW(&m);}
   }
  }
- KillTimer(h,201);app.prefs.save();drop(app);DestroyWindow(h);OleUninitialize();trace("fin");
+ KillTimer(h,201);KillTimer(h,202);
+ if private{ShowWindow(h,0);}
+ let browser=if private{app.shell.as_ref().or(app.probe.as_ref()).and_then(|v|private::process(v))}else{None};
+ app.updates.shutdown();app.prefs.save();drop(app);
+ QUEUE.with(|q|q.borrow_mut().clear());DestroyWindow(h);OleUninitialize();
+ if let Some(handle)=browser{private::wait_for_exit(handle)}
+ drop(session);trace("fin");
 }}

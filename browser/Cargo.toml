@@ -1,6 +1,6 @@
 [package]
 name = "truel"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "A lightweight Windows browser built with Rust and WebView2"
 license = "MIT"

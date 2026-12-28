@@ -6,12 +6,19 @@ const CTRL_CB:u128=0x6c4819f3_c9b7_4260_8127_c9f5bde7f68c;
 const NAV:u128=0x9adbe429_f36d_432b_9ddc_f8881fbd76e3;
 const POPUP:u128=0xd4c185fe_c81c_4989_97af_2d3fa7ab5651;
 pub unsafe fn controller(env:&Com,h:H,id:u64)->i32{
- let cb=callback(CTRL_CB,move |hr,p|queue(Event::Ready(id,hr as i32,if !p.is_null(){Some(Com::retain(p))}else{None})));
- if id==0 {
+ let cb=callback(CTRL_CB,move |hr,p|{
+   let ctrl=if !p.is_null(){Some(Com::retain(p))}else{None};
+   if private::enabled() && id!=0 && id!=private::PROBE{
+     if let Some(ctrl)=ctrl{private::prepare_page(ctrl,id);return}
+   }
+   queue(Event::Ready(id,hr as i32,ctrl))
+ });
+ if id==0 || private::enabled() {
     // Isolate the trusted UI profile from installed extensions and external content.
     if let Some(e)=env.query(0xee0eb9df_6f12_46ce_b53f_3f47b9c928e0){
         if let Some(opts)=e.get(20){
-            opts.put_text(4,"Interfaz");
+            if opts.put_text(4,if id==0{"Interfaz"}else{"Privado"})<0{return -1}
+            if private::enabled() && opts.set(6,1)<0{return -1}
             return call!(e.0,21,H=>h,Raw=>opts.0,Raw=>cb.0)
         }
     }
@@ -25,6 +32,11 @@ impl View{
  pub unsafe fn new(ctrl:Com,id:u64,env:&Com)->Option<Self>{
    let web=ctrl.get(25)?;
    let settings=web.get(3)?;
+   if private::enabled(){
+     let p=web.query(0xf75f09a8_667e_4983_88d6_c8773f315e84)?.get(105)?;
+     if p.number(4)!=1 || (id!=0 && !p.text(3).eq_ignore_ascii_case("Privado")){return None}
+     private::protect(&web,&settings,&p,id==0)?;
+   }
    settings.set(16,0);
    if let Some(s)=settings.query(0xcb56846c_4168_4d53_b04f_03b6d6796ff2){s.set(26,0);s.set(28,0);}
    if let Some(s)=ctrl.query(0x97d418d5_a426_4e49_a151_e1a10f327d9e){s.set(37,0);}
@@ -33,6 +45,8 @@ impl View{
       let key=number(a,4);
       let c=GetKeyState(17)<0;let s=GetKeyState(16)<0;let alt=GetKeyState(18)<0;
       let cmd=match (c,s,alt,key){
+       (true,true,false,78)=>"private",
+       (true,_,_,79|80|83|85)|(false,_,_,123) if private::enabled()=>"disabled",
        (true,true,false,84)=>"reopen",(true,false,false,84)=>"new",
        (true,false,false,87)=>"close",(true,false,false,76)|(false,_,true,68)|(false,_,_,117)=>"address",
        (true,_,false,82)|(false,_,_,116)=>"reload",(true,false,false,9)=>"next",
@@ -56,14 +70,14 @@ impl View{
       // Only the first NavigateToString call can populate this view. Some runtimes
       // report a data: URL here, and about:blank for messages from that document.
       let initial=std::cell::Cell::new(true);
-      web.on(7,NAV,move|_,a|{
+      web.listen(7,NAV,move|_,a|{
          let url=read(a,3);
          trace(&format!("navegación UI {:.36}",url));
          if !initial.replace(false) || !(url=="about:blank" || url.starts_with("data:text/html") || url.is_empty()){
              call!(a,8,i32=>1);
          }
-      });
-      web.on(44,POPUP,|_,a|{call!(a,6,i32=>1);});
+      })?;
+      web.listen(44,POPUP,|_,a|{call!(a,6,i32=>1);})?;
       web.on(34,0x57213f19_00e6_49fa_8e07_898ea01ecbd2,|_,a|{
          let src=read(a,3);
          trace(&format!("origen UI {:.36}",src));
@@ -76,26 +90,29 @@ impl View{
       let hr=web.put_text(6,code);trace(&format!("HTML {hr:X}"));
    }else{
       ctrl.set(4,0);
-      settings.set(6,0);
-      web.on(7,NAV,move|_,a|{
+      if settings.set(6,0)<0{return None}
+      web.listen(7,NAV,move|_,a|{
         let url=read(a,3);
-        if !http(&url)&&!url.starts_with("blob:")&&!url.starts_with("chrome-extension://") && url!="about:blank"{
+        if private::enabled() && !private::secure(&url) && url!="about:blank"{
+           call!(a,8,i32=>1);queue(Event::Load(id,false,false));queue(Event::Notice("Solo se permiten páginas HTTPS en la ventana privada.".into()));
+        }else if !http(&url)&&!url.starts_with("blob:")&&!url.starts_with("chrome-extension://") && url!="about:blank"{
            call!(a,8,i32=>1);queue(Event::Notice("Se bloqueó un protocolo externo.".into()));
         }else{queue(Event::Load(id,true,false))}
-      });
+      })?;
       for (slot,kind) in [(11,0x3c067f9f_5388_4772_8b48_79f7ef1ab37c),(13,0xc79a420c_efd9_4058_9295_3e8b4bcab645),(46,0xf5f2b923_953e_4042_9f95_f3a118e1afd4)]{
         web.on(slot,kind,move|_,_|queue(Event::Changed(id)));
       }
       web.on(15,0xd33a35bf_1c49_4f98_93ab_006e0533fe1c,move|_,a|queue(Event::Load(id,false,number(a,3)!=0)));
-      web.on(44,POPUP,move|_,a|{
+      web.listen(44,POPUP,move|_,a|{
         call!(a,6,i32=>1);
         let url=read(a,3);
         if number(a,8)!=0 && http(&url){queue(Event::New(url))}else{queue(Event::Notice("Ventana emergente bloqueada.".into()))}
-      });
+      })?;
       web.on(59,0x5c19e9e0_092f_486b_affa_ca8231913039,move|_,_|queue(Event::Command(format!("close {id}"))));
       web.on(52,0xe45d98b1_afef_45be_8baf_6c7728867f73,move|w,_|queue(Event::Full(id,number(w,54)!=0)));
       web.on(25,0x79e0aea4_990b_42d9_aa1d_0fcc2e5bc7f1,move|_,_|queue(Event::Notice("Hubo un problema con el proceso de la página. Probá recargarla.".into())));
-      install_filter(&web,env.clone());
+      if private::enabled(){private::filter(&web,env.clone())?}
+      else{install_filter(&web,env.clone());}
    }
    Some(Self{web,ctrl})
  }

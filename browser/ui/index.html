@@ -22,6 +22,7 @@
    <span id="scheme"></span><input id="url" placeholder="Buscar o escribir una dirección" aria-label="Dirección o búsqueda" spellcheck="false" autocapitalize="off">
    <button type="button" id="fav" data-do="fav" data-ico="star" title="Guardar favorito (Ctrl+D)"></button>
   </form>
+  <button id="privateBadge" data-do="panel privacy" title="Protección de esta ventana" hidden><span data-ico="moon"></span>Privada</button>
   <button data-do="panel privacy" data-ico="shield" id="shield" title="Privacidad"></button>
   <button data-do="panel extensions" data-ico="puzzle" title="Extensiones"></button>
   <button data-do="downloads" data-ico="download" title="Descargas (Ctrl+J)"></button>
@@ -38,6 +39,10 @@
    <button data-ico="enter" title="Buscar"></button>
   </form>
   <div id="quick"></div>
+  <div id="privateInfo" hidden>
+   <strong>Ventana privada</strong>
+   <p>Sin cookies, historial guardado ni descargas.<br>Los sitios aún pueden ver tu IP.</p>
+  </div>
  </div>
  <div class="signature">@tree<span>Truel</span></div>
  <button class="tune" data-do="panel appearance" data-ico="tune" title="Personalizar"></button>

@@ -31,11 +31,14 @@ pub fn json_links(links:&Links)->String{
  format!("[{}]",links.iter().map(|(u,t)|format!("[{},{}]",quote(u),quote(t))).collect::<Vec<_>>().join(","))
 }
 pub struct Prefs{
- pub root:PathBuf,pub theme:String,pub engine:String,pub filter:bool,pub strict:bool,pub remember:bool,pub auto:bool,pub favs:Links,pub history:Links
+ pub private:bool,pub updates:bool,pub root:PathBuf,pub theme:String,pub engine:String,pub filter:bool,pub strict:bool,pub remember:bool,pub auto:bool,pub favs:Links,pub history:Links
 }
 impl Prefs{
+ pub fn isolated(root:PathBuf)->Self{
+  Self{private:true,updates:false,root,theme:"Bosque".into(),engine:"DuckDuckGo".into(),filter:true,strict:true,remember:false,auto:false,favs:vec![],history:vec![]}
+ }
  pub fn load(root:PathBuf)->Self{
-  let mut p=Self{root,theme:"Bosque".into(),engine:"DuckDuckGo".into(),filter:true,strict:true,remember:false,auto:true,favs:vec![],history:vec![]};
+  let mut p=Self{private:false,updates:true,auto:true,..Self::isolated(root)};
   for line in fs::read_to_string(p.root.join("preferencias.txt")).unwrap_or_default().lines(){
     if let Some((k,v))=line.split_once('\t'){p.set(k,v)}
   }
@@ -43,14 +46,15 @@ impl Prefs{
   if p.remember{p.history=read_links(&p.root.join("historial.tsv"))}
   p
  }
- pub fn set(&mut self,k:&str,v:&str){match k{
+ pub fn set(&mut self,k:&str,v:&str){if self.private{return}match k{
   "theme" if ["Bosque","Niebla","Tinta","Papel","Océano"].contains(&v)=>self.theme=v.into(),
   "engine" if ["DuckDuckGo","Google","Brave","Bing"].contains(&v)=>self.engine=v.into(),
   "filter"=>self.filter=v=="true","strict"=>self.strict=v=="true",
-  "remember"=>self.remember=v=="true","auto"=>self.auto=v=="true",_=>{}
+  "updates"=>self.updates=v=="true","remember"=>self.remember=v=="true","auto"=>self.auto=v=="true",_=>{}
  }}
  pub fn save(&self){
-  let s=format!("theme\t{}\nengine\t{}\nfilter\t{}\nstrict\t{}\nremember\t{}\nauto\t{}\n",self.theme,self.engine,self.filter,self.strict,self.remember,self.auto);
+  if self.private{return}
+  let s=format!("theme\t{}\nengine\t{}\nfilter\t{}\nstrict\t{}\nremember\t{}\nauto\t{}\nupdates\t{}\n",self.theme,self.engine,self.filter,self.strict,self.remember,self.auto,self.updates);
   let _=fs::write(self.root.join("preferencias.txt"),s);
   save_links(&self.root.join("favoritos.tsv"),&self.favs);
   save_links(&self.root.join("historial.tsv"),&self.history)

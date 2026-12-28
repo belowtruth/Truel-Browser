@@ -76,3 +76,19 @@ p{font-size:13px;line-height:1.55;color:var(--dim);margin:4px 9px 12px;overflow-
 body.full main{top:0}body.full header{display:none}
 @media(max-height:520px){time{font-size:68px;margin-bottom:16px}.center{top:42%}#quick{display:none}.signature{bottom:10px}.tune{bottom:8px}}
 @media(max-width:760px){.toolbar{gap:0;padding-left:4px;padding-right:4px}#location{margin:0 2px}.toolbar>button{width:28px}.tab{width:155px}}
+
+:root[data-theme="Privado"]{--strip:#13141f;--bar:#202131;--field:#141523;--card:#2c2e41;--ink:#f5f3ff;--dim:#bebed3;--accent:#c7bcff;--back:#111221;--glass:#171827db;--hair:#cfc8ff55;--front:#faf9ff}
+[data-theme="Privado"] .wall{filter:grayscale(1);opacity:.29}
+[data-theme="Privado"] main{background:linear-gradient(#3e425c 0%,#26283e 36%,#111221 90%)}
+[data-theme="Privado"] .center{top:42%}
+#privateBadge{color:var(--accent);background:#b3a3ff14;width:auto;font-size:13px;font-weight:500;padding:0 11px;gap:6px;border-radius:16px}
+#privateBadge:hover{background:#b3a3ff26}
+#privateBadge svg{width:16px}
+#privateInfo{position:absolute;top:100%;width:100%;margin-top:26px;font-size:15px}
+#privateInfo strong{font-weight:600;letter-spacing:.01em}
+#privateInfo p{color:#e0dfec;font-size:13px;margin:6px auto 0}
+@media(max-height:580px){[data-theme="Privado"] .center{top:36%}#privateInfo{margin-top:14px}#privateInfo p{font-size:12px;margin-top:2px}[data-theme="Privado"] .signature{display:none}}
+@media(max-height:440px),(max-width:680px){[data-theme="Privado"] time{font-size:48px;margin-bottom:12px}#privateInfo{margin-top:10px}#privateInfo strong{display:none}[data-theme="Privado"] #search{height:44px}[data-theme="Privado"] .signature{display:none}}
+.release-heading{display:flex;align-items:center;gap:11px;margin:12px 8px 4px;color:var(--accent);font-size:20px;letter-spacing:-.4px}
+.release-heading svg{width:22px;height:22px}
+.update-status{color:var(--accent);font-weight:500}
